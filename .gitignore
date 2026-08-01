@@ -1,0 +1,36 @@
+# --- secrets ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+firmware/**/config.h
+
+# --- runtime data ----------------------------------------------------------
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# --- python ----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- editors / os ----------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

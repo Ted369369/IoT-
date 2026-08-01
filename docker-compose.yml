@@ -1,0 +1,44 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: aether-mosquitto
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./deploy/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+
+  aether:
+    build: .
+    container_name: aether
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    ports:
+      - "8000:8000"
+    environment:
+      AETHER_MQTT_HOST: mosquitto
+      AETHER_MQTT_PORT: "1883"
+      AETHER_API_CORS_ORIGINS: "*"
+      AETHER_RETENTION_DAYS: "30"
+    volumes:
+      - aether-data:/app/data
+
+  # Optional synthetic fleet: docker compose --profile demo up -d
+  simulator:
+    build: .
+    container_name: aether-simulator
+    restart: unless-stopped
+    profiles: ["demo"]
+    depends_on:
+      - mosquitto
+    environment:
+      AETHER_MQTT_HOST: mosquitto
+      AETHER_MQTT_PORT: "1883"
+      AETHER_MQTT_CLIENT_ID: aether-simulator
+    command: ["python", "-m", "aether.cli", "simulate", "--interval", "2"]
+
+volumes:
+  aether-data:
+  mosquitto-data:

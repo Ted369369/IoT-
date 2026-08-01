@@ -1,0 +1,9 @@
+# Runtime dependencies. Python 3.9+.
+#
+# The storage and rules layers use only the standard library; everything below
+# is needed for the HTTP API, the dashboard and MQTT transport.
+
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.27,<1.0
+pydantic>=2.5,<3.0
+paho-mqtt>=1.6,<3.0

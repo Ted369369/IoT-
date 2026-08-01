@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aether &middot; IoT Digital Twin</title>
+  <link rel="stylesheet" href="css/styles.css?v=1" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#128225;</text></svg>" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <h1>Aether</h1>
+        <p id="site-name">IoT digital twin</p>
+      </div>
+    </div>
+
+    <div class="stat-strip" id="stat-strip">
+      <div class="stat"><span class="stat-value" id="stat-devices">--</span><span class="stat-label">devices online</span></div>
+      <div class="stat"><span class="stat-value" id="stat-alerts">--</span><span class="stat-label">open alerts</span></div>
+      <div class="stat"><span class="stat-value" id="stat-rate">--</span><span class="stat-label">frames / min</span></div>
+      <div class="stat"><span class="stat-value" id="stat-rows">--</span><span class="stat-label">stored samples</span></div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="floor-switch" id="floor-switch" role="group" aria-label="Floor"></div>
+      <span class="conn" id="conn-badge" data-state="connecting">connecting</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel panel-left">
+      <div class="panel-head">
+        <h2>Devices</h2>
+        <input id="device-filter" type="search" placeholder="filter&hellip;" aria-label="Filter devices" />
+      </div>
+      <ul class="device-list" id="device-list"></ul>
+      <div class="panel-foot">
+        <button class="btn btn-ghost" id="btn-refresh">Refresh</button>
+        <button class="btn btn-ghost" id="btn-evaluate">Run rules</button>
+      </div>
+    </aside>
+
+    <section class="viewport" id="viewport">
+      <div class="viewport-overlay">
+        <div class="legend">
+          <span><i class="dot dot-ok"></i>healthy</span>
+          <span><i class="dot dot-warn"></i>warning</span>
+          <span><i class="dot dot-crit"></i>critical</span>
+          <span><i class="dot dot-off"></i>offline</span>
+        </div>
+        <div class="viewport-tools">
+          <button class="btn btn-chip" id="btn-reset-view">Reset view</button>
+          <button class="btn btn-chip" id="btn-labels" aria-pressed="true">Labels</button>
+          <button class="btn btn-chip" id="btn-autorotate" aria-pressed="false">Orbit</button>
+        </div>
+      </div>
+      <div class="viewport-hint" id="viewport-hint">Loading twin&hellip;</div>
+    </section>
+
+    <aside class="panel panel-right">
+      <nav class="tabs" id="tabs">
+        <button class="tab is-active" data-tab="detail">Detail</button>
+        <button class="tab" data-tab="alerts">Alerts</button>
+        <button class="tab" data-tab="rules">Rules</button>
+      </nav>
+
+      <div class="tab-body is-active" id="tab-detail">
+        <div id="detail-empty" class="empty">Select a device in the scene or the list.</div>
+        <div id="detail-body" hidden>
+          <div class="detail-head">
+            <h2 id="detail-name">--</h2>
+            <p id="detail-sub">--</p>
+          </div>
+          <div class="metric-grid" id="metric-grid"></div>
+          <div class="chart-block">
+            <div class="chart-head">
+              <select id="chart-metric" aria-label="Metric to chart"></select>
+              <div class="range-switch" id="range-switch" role="group" aria-label="Time range">
+                <button class="btn btn-chip is-active" data-minutes="15">15m</button>
+                <button class="btn btn-chip" data-minutes="60">1h</button>
+                <button class="btn btn-chip" data-minutes="360">6h</button>
+                <button class="btn btn-chip" data-minutes="1440">24h</button>
+              </div>
+            </div>
+            <canvas id="chart-canvas" height="200"></canvas>
+            <p class="chart-caption" id="chart-caption">--</p>
+          </div>
+          <div class="command-block">
+            <h3>Send command</h3>
+            <div class="command-row">
+              <input id="command-json" type="text" value='{"identify": true}' aria-label="Command JSON" />
+              <button class="btn" id="btn-command">Publish</button>
+            </div>
+            <p class="hint" id="command-result"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-body" id="tab-alerts">
+        <div class="filter-row">
+          <button class="btn btn-chip is-active" data-alert-state="firing">Firing</button>
+          <button class="btn btn-chip" data-alert-state="all">All</button>
+        </div>
+        <ul class="alert-list" id="alert-list"></ul>
+      </div>
+
+      <div class="tab-body" id="tab-rules">
+        <ul class="rule-list" id="rule-list"></ul>
+        <details class="rule-editor" id="rule-editor">
+          <summary>New rule</summary>
+          <form id="rule-form">
+            <label>Name <input name="name" required placeholder="High CO2" /></label>
+            <label>Target <input name="target" value="*" placeholder="ESP-CLIMATE-*" /></label>
+            <label>Expression <input name="expression" required placeholder="avg(co2, 300) &gt; 1200" /></label>
+            <div class="form-row">
+              <label>Severity
+                <select name="severity">
+                  <option value="info">info</option>
+                  <option value="warning" selected>warning</option>
+                  <option value="critical">critical</option>
+                </select>
+              </label>
+              <label>For (s) <input name="for_seconds" type="number" value="30" min="0" /></label>
+              <label>Cooldown (s) <input name="cooldown_seconds" type="number" value="300" min="0" /></label>
+            </div>
+            <label>Message <input name="message" placeholder="{device} is hot: {values}" /></label>
+            <div class="form-actions">
+              <button class="btn btn-ghost" type="button" id="btn-preview">Preview</button>
+              <button class="btn" type="submit">Create rule</button>
+            </div>
+            <p class="hint" id="rule-feedback"></p>
+          </form>
+          <div class="fn-help" id="fn-help"></div>
+        </details>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="ticker" id="ticker" aria-live="polite"></footer>
+
+  <script type="module" src="js/main.js?v=1"></script>
+</body>
+</html>

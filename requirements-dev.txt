@@ -1,0 +1,5 @@
+-r requirements.txt
+
+pytest>=7.4
+httpx>=0.26          # required by fastapi.testclient
+ruff>=0.3
