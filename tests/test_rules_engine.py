@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import threading
+import time
+
 from aether.models import Frame, now_ms
 from aether.rules.actions import ActionDispatcher
 
@@ -185,6 +188,32 @@ class TestActions:
         assert [o.event for o in platform.engine.evaluate_device("D1")] == ["fired"]
         dispatcher._pool.shutdown(wait=True)
         assert dispatcher.history[-1]["ok"] is False
+
+
+class TestSweep:
+    """A silent device sends nothing, so only the sweep can flag it."""
+
+    def test_the_sweep_fires_a_liveness_rule_without_any_traffic(self, platform, make_rule):
+        platform.rules.save(make_rule("not online", name="quiet"))
+        push(platform, "D1", {"temp": 20}, ts=now_ms() - 500_000)
+
+        platform.settings.rule_sweep_seconds = 0.2
+        platform.ingest.start()
+        try:
+            deadline = time.time() + 5
+            while time.time() < deadline and not platform.alerts.list(state="firing"):
+                time.sleep(0.05)
+            assert platform.alerts.list(state="firing"), "sweep never evaluated the device"
+        finally:
+            platform.ingest.stop()
+
+    def test_the_sweep_is_disabled_at_zero(self, platform):
+        platform.ingest.start()
+        try:
+            names = [thread.name for thread in threading.enumerate()]
+            assert "aether-rule-sweep" not in names
+        finally:
+            platform.ingest.stop()
 
 
 class TestPreview:

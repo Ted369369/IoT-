@@ -105,8 +105,25 @@ idle ─────────────────▶ pending ────
 * **Restart safety** — on startup the engine reloads open alerts, so an alert
   that fired before a restart can still resolve normally.
 
-Evaluation is throttled to one pass per device per `AETHER_RULE_MIN_INTERVAL`
-seconds (default 0.5), which bounds CPU when a device bursts.
+## When rules are evaluated
+
+Two triggers:
+
+1. **On arrival** — every frame evaluates the rules targeting its device,
+   throttled to one pass per device per `AETHER_RULE_MIN_INTERVAL` seconds
+   (default 0.5) so a bursting device cannot spin the CPU.
+2. **On a sweep** — every `AETHER_RULE_SWEEP_SECONDS` (default 30) every device
+   is re-evaluated.
+
+The sweep is not an optimisation, it is what makes rules about *absence* work.
+A rule like `not online` or `age(temp) > 600` can never be triggered by an
+arriving frame, because the device that should fire it is exactly the one that
+has stopped sending. It also lets window-based alerts resolve once their window
+has moved past the excursion. Setting `AETHER_RULE_SWEEP_SECONDS=0` disables it,
+at the cost of those rule shapes.
+
+`POST /api/rules/evaluate` runs a sweep on demand; the dashboard's **Run rules**
+button calls it.
 
 ## Actions
 

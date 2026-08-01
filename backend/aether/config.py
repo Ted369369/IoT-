@@ -112,6 +112,9 @@ class Settings:
     retention_sweep_seconds: int = 3600
 
     rule_eval_min_interval: float = 0.5
+    # Frame-driven evaluation can never fire a liveness rule -- a silent device
+    # sends nothing to trigger it -- so a sweep re-evaluates every device.
+    rule_sweep_seconds: float = 30.0
     webhook_timeout: float = 5.0
 
     mqtt: MqttSettings = field(default_factory=MqttSettings)
@@ -143,6 +146,7 @@ class Settings:
             retention_days=_get_int("AETHER_RETENTION_DAYS", 30),
             retention_sweep_seconds=_get_int("AETHER_RETENTION_SWEEP_SECONDS", 3600),
             rule_eval_min_interval=_get_float("AETHER_RULE_MIN_INTERVAL", 0.5),
+            rule_sweep_seconds=_get_float("AETHER_RULE_SWEEP_SECONDS", 30.0),
             webhook_timeout=_get_float("AETHER_WEBHOOK_TIMEOUT", 5.0),
             mqtt=mqtt,
         )

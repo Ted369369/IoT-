@@ -58,6 +58,7 @@ class IngestService:
         self._lock = threading.Lock()
         self._last_eval: Dict[str, float] = {}
         self._retention_thread: Optional[threading.Thread] = None
+        self._sweep_thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
 
         self.stats: Dict[str, Any] = {
@@ -103,11 +104,32 @@ class IngestService:
             thread = threading.Thread(target=self._retention_loop, name="aether-retention", daemon=True)
             thread.start()
             self._retention_thread = thread
+        if self.settings.rule_sweep_seconds > 0 and self._sweep_thread is None:
+            thread = threading.Thread(target=self._sweep_loop, name="aether-rule-sweep", daemon=True)
+            thread.start()
+            self._sweep_thread = thread
 
     def stop(self) -> None:
         self._stop.set()
         self.bridge.stop()
         self.engine.dispatcher.close()
+
+    def _sweep_loop(self) -> None:
+        """Periodically re-evaluate every device.
+
+        Rules are normally evaluated when a frame arrives, which means a rule
+        about *absence* -- ``not online``, ``age(temp) > 300``, ``count(...)``
+        -- would never get a chance to fire: the device that should trigger it
+        is precisely the one that has stopped sending.  This sweep closes that
+        gap, and also lets window-based alerts resolve once their window has
+        moved on.
+        """
+
+        while not self._stop.wait(self.settings.rule_sweep_seconds):
+            try:
+                self.engine.evaluate_all()
+            except Exception:
+                log.exception("rule sweep failed")
 
     def _retention_loop(self) -> None:
         while not self._stop.wait(self.settings.retention_sweep_seconds):

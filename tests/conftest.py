@@ -50,7 +50,8 @@ def settings(tmp_path: Path, twin_path: Path) -> Settings:
         twin_model_path=twin_path,
         web_root=REPO_ROOT / "web",
         offline_after_seconds=90,
-        retention_days=0,          # disable the background sweep in tests
+        retention_days=0,            # no retention thread in tests
+        rule_sweep_seconds=0,        # no background rule sweep either
         rule_eval_min_interval=0.0,  # evaluate on every frame
         # Port 0 keeps the broker out of the picture entirely.
         mqtt=MqttSettings(host="127.0.0.1", port=0, topic_root="aether"),

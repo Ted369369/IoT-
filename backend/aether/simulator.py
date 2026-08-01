@@ -175,7 +175,10 @@ def default_fleet() -> List[SimulatedDevice]:
     #   vibration ~100s      (avg over 60s > 1.2, debounce 20s)
     #   cold chain ~100s     (temp > 8, debounce 60s)
     #   CO2     ~120s        (avg over 120s > 1200, debounce 30s)
-    fleet[7].faults.append(Fault("power_kw", starts_at_s=55, duration_s=240, offset=44.0))
+    # Offsets clear each threshold across the whole diurnal swing -- device
+    # phase is randomised, so an offset that only crosses at the peak would
+    # make the demo fire or not depending on the run.
+    fleet[7].faults.append(Fault("power_kw", starts_at_s=55, duration_s=240, offset=60.0))
     fleet[3].faults.append(Fault("vibration", starts_at_s=45, duration_s=300, offset=1.4))
     fleet[6].faults.append(Fault("temp", starts_at_s=35, duration_s=300, offset=6.5))
     fleet[0].faults.append(Fault("co2", starts_at_s=30, duration_s=420, offset=1400.0))

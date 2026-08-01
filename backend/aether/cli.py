@@ -32,7 +32,7 @@ STARTER_RULES: List[Dict[str, Any]] = [
         "severity": "warning",
         "for_seconds": 30,
         "cooldown_seconds": 300,
-        "message": "CO2 at {device} averaged {values} -- ventilate the area",
+        "message": "CO2 at {device} is {co2} ppm -- ventilate the area",
         "actions": [{"type": "log", "level": "warning"}],
     },
     {
@@ -55,7 +55,7 @@ STARTER_RULES: List[Dict[str, Any]] = [
         "severity": "critical",
         "for_seconds": 20,
         "cooldown_seconds": 900,
-        "message": "{device} vibration {values} -- inspect bearings",
+        "message": "{device} is vibrating at {vibration} mm/s -- inspect the bearings",
         "actions": [{"type": "log", "level": "error"}],
     },
     {
